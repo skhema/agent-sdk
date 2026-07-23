@@ -2,6 +2,16 @@
   "name": "@skhema/agent-sdk",
   "version": "0.1.4",
   "description": "Client SDK for Skhema registered agents — local keypair generation, enrollment-token redemption, and proof-of-possession request signing (Agent Auth Protocol).",
+  "keywords": [
+    "skhema",
+    "agent",
+    "agent-auth",
+    "ed25519",
+    "jwt",
+    "sdk"
+  ],
+  "author": "Skhema",
+  "license": "MIT",
   "type": "module",
   "main": "dist/index.cjs",
   "module": "dist/index.js",
@@ -22,24 +32,6 @@
     "dist",
     "README.md"
   ],
-  "scripts": {
-    "build": "tsup",
-    "prebuild": "rm -rf dist"
-  },
-  "keywords": [
-    "skhema",
-    "agent",
-    "agent-auth",
-    "ed25519",
-    "jwt",
-    "sdk"
-  ],
-  "author": "Skhema",
-  "license": "MIT",
-  "private": false,
-  "publishConfig": {
-    "access": "public"
-  },
   "dependencies": {
     "jose": "^5.2.0"
   },
@@ -59,5 +51,12 @@
   "bugs": {
     "url": "https://github.com/skhema/agent-sdk/issues"
   },
-  "homepage": "https://skhema.com/docs/agent-auth"
+  "homepage": "https://skhema.com/docs/agent-auth",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "prebuild": "rm -rf dist"
+  }
 }
