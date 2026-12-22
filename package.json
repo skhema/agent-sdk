@@ -1,6 +1,6 @@
 {
   "name": "@skhema/agent-sdk",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "Client SDK for Skhema registered agents — local keypair generation, enrollment-token redemption, and proof-of-possession request signing (Agent Auth Protocol).",
   "keywords": [
     "skhema",
@@ -32,6 +32,9 @@
     "dist",
     "README.md"
   ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "dependencies": {
     "jose": "^5.2.0"
   },

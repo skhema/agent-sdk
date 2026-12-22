@@ -11,5 +11,5 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   // jose is a runtime dependency, not bundled.
-  external: ['jose', 'node:fs', 'node:path', 'node:os'],
+  external: ['jose', /^node:/],
 })

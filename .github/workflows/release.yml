@@ -48,6 +48,66 @@ jobs:
             echo "already=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Wait for exact @skhema/* dependency pins on npm
+        if: steps.guard.outputs.already == 'false'
+        # Same-push race (SK-304): when one monorepo merge bumps this package
+        # AND an @skhema/* dependency it pins, this mirror's Release and the
+        # dependency's publish fire concurrently — an immediate install E404s
+        # on the not-yet-visible pin. Poll each exact pin until the registry
+        # serves it (10 min ceiling), failing with the missing pin named.
+        run: |
+          # Explicit strict mode: a crashing pin extractor must fail the step,
+          # never leave an empty pin file that reads as "nothing to wait for".
+          set -euo pipefail
+          node -e '
+            const pkg = require("./package.json");
+            // All four buckets: npm install resolves dev deps too, and npm>=7
+            // auto-installs peers — the export preserves public @skhema/* in
+            // every bucket (mirror-export DEP_BUCKETS), so all four can race.
+            const merged = {
+              ...pkg.peerDependencies,
+              ...pkg.devDependencies,
+              ...pkg.optionalDependencies,
+              ...pkg.dependencies,
+            };
+            const pins = Object.entries(merged).filter(([name]) => name.startsWith("@skhema/"));
+            // Exact pins only: npm view of a RANGE exits 0 as soon as ANY
+            // published version satisfies it — in the same-push race that is
+            // exactly the OLD version, silently disabling this wait. A range
+            // in a mirror manifest violates repo policy; surface it.
+            for (const [n, v] of pins) {
+              if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v)) {
+                console.error("::error::" + n + " is pinned as " + JSON.stringify(v) + " — mirrors must pin exact versions (a range makes this wait a no-op)");
+                process.exit(1);
+              }
+            }
+            // console.log per pin: read -r drops a final unterminated line,
+            // so a missing trailing newline would silently skip the last pin.
+            for (const [n, v] of pins) console.log(n + "@" + v);
+          ' > /tmp/skhema-pins
+          if [ ! -s /tmp/skhema-pins ]; then
+            echo "No @skhema/* pins — nothing to wait for."
+            exit 0
+          fi
+          # A hard per-lookup timeout: npm's own fetch timeout defaults to
+          # 5 minutes with retries, so an unbounded view could blow the
+          # advertised ceiling twenty-fold on a wedged registry.
+          deadline=$(( $(date +%s) + 600 ))
+          while IFS= read -r pin; do
+            for attempt in $(seq 1 20); do
+              if timeout 30 npm view "$pin" version >/dev/null 2>&1; then
+                echo "✓ $pin visible on npm"
+                break
+              fi
+              if [ "$attempt" = "20" ] || [ "$(date +%s)" -ge "$deadline" ]; then
+                echo "::error::$pin not visible on npm and the shared 10-minute wait budget is exhausted — a publish likely failed; fix that release, then re-run this workflow"
+                exit 1
+              fi
+              echo "… waiting for $pin (attempt $attempt/20)"
+              sleep 30
+            done
+          done < /tmp/skhema-pins
+
       - name: Install dependencies
         if: steps.guard.outputs.already == 'false'
         run: npm install --no-audit --no-fund
